@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevQuest: OutSystems Best Practice Interactive</title>
+    <!-- Google Fonts for modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glass-container">
+        <!-- Start Screen -->
+        <main id="start-screen" class="screen active">
+            <div style="position: absolute; top: 1.5rem; left: 1.5rem;">
+                <a href="index.html" class="secondary-btn outline" style="font-size: 0.85rem; padding: 0.5rem 1rem;">← Return to Portal</a>
+            </div>
+            <header>
+                <div class="badge-icon">🚀</div>
+                <h1 class="gradient-text">DevQuest</h1>
+                <h2>OutSystems Best Practice Interactive</h2>
+            </header>
+            <p class="intro-text">アーキテクチャ、パフォーマンス、セキュリティの定石を学び、<br>シニア・デベロッパーへの道を切り拓こう！</p>
+            <button id="start-btn" class="primary-btn pulse-glow">クエストを開始する</button>
+        </main>
+
+        <!-- Quiz Screen -->
+        <main id="quiz-screen" class="screen">
+            <header class="quiz-header">
+                <div class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <div class="quiz-status">
+                    <span id="question-count" class="question-count">Question 1/X</span>
+                    <span id="score-display" class="score">Score: 0</span>
+                </div>
+            </header>
+
+            <section class="question-container">
+                <div id="topic-badge" class="topic-badge">Performance</div>
+                <h2 id="question-text" class="question-text">Question text goes here.</h2>
+                <div id="code-snippet-container" class="code-snippet-container hidden">
+                    <pre><code id="code-snippet" class="language-sql"></code></pre>
+                </div>
+            </section>
+
+            <section id="choices-container" class="choices-container">
+                <!-- Choices injected via JS -->
+            </section>
+
+            <!-- Feedback Modal Template -->
+            <div id="feedback-panel" class="feedback-panel hidden">
+                <h3 id="feedback-title">Correct! / Incorrect</h3>
+                <p id="feedback-explanation">Explanation here.</p>
+                <a id="feedback-source" class="source-link" href="#" target="_blank">📚 Success Portalで詳細を見る</a>
+                <button id="next-btn" class="secondary-btn">次の問題へ ➔</button>
+            </div>
+        </main>
+
+        <!-- Result Screen -->
+        <main id="result-screen" class="screen">
+            <header>
+                <div id="result-emoji" class="badge-icon">🏆</div>
+                <h1 class="gradient-text">Quest Complete!</h1>
+            </header>
+            <div class="score-card">
+                <h2 id="final-score" class="final-score">8/10</h2>
+                <p id="result-message" class="result-message">素晴らしいパフォーマンスです！</p>
+            </div>
+            <div class="action-buttons">
+                <button id="retry-btn" class="primary-btn">もう一度挑戦する</button>
+                <a href="https://success.outsystems.com/Documentation/Best_Practices" target="_blank" class="secondary-btn outline">ベストプラクティスを学ぶ</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="questions.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

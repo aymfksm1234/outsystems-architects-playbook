@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OutSystems Architect's Playbook</title>
+    
+    <!-- Stripe-like Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN for ultimate portability) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        stripe: {
+                            bg: 'var(--stripe-bg)',
+                            sidebar: 'var(--stripe-sidebar)',
+                            border: 'var(--stripe-border)',
+                            text: 'var(--stripe-text)',
+                            heading: 'var(--stripe-heading)',
+                            link: '#0070f3'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true, theme:'neutral'});</script>
+
+    <style>
+        :root {
+            --stripe-bg: #ffffff;
+            --stripe-sidebar: #f6f9fc;
+            --stripe-border: #e2e8f0;
+            --stripe-text: #424770;
+            --stripe-heading: #0a2540;
+        }
+        .dark {
+            --stripe-bg: #0f172a;
+            --stripe-sidebar: #111827;
+            --stripe-border: #334155;
+            --stripe-text: #cbd5e1;
+            --stripe-heading: #ffffff;
+        }
+        
+        html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        /* 2-Pane Layout Logic */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            .layout-grid { grid-template-columns: minmax(0, 1fr); padding: 0 1rem; }
+            /* Left sidebar visibility managed by Tailwind classes on mobile */
+        }
+
+        /* Stripe Typography Details */
+        h1, h2, h3, h4, h5 { color: theme('colors.stripe.heading'); letter-spacing: -0.02em; }
+        .prose-text { line-height: 1.7; color: theme('colors.stripe.text'); }
+        .toc-active { color: theme('colors.red.600') !important; font-weight: 600; }
+        
+        .code-block { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .glass-header { background: rgba(255, 255, 255, 0.85); backdrop-filter: saturate(180%) blur(5px); }
+    </style>
+</head>
+<body class="bg-stripe-bg text-stripe-text text-[15px]">
+
+    <!-- Top Navigation (Fixed) -->
+    <header class="fixed top-0 w-full z-50 border-b border-stripe-border glass-header">
+        <div class="flex items-center justify-between px-6 h-16 max-w-[1440px] mx-auto">
+            <div class="flex items-center gap-2">
+                <!-- Hamburger Menu for Mobile -->
+                <button id="mobile-menu-btn" class="lg:hidden p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded transition" aria-label="Open Menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="w-7 h-7 bg-red-600 rounded flex items-center justify-center font-bold text-white text-xs">OS</div>
+                <span class="font-bold text-stripe-heading tracking-tight text-lg">Architect Portal</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex relative text-sm">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <!-- テーマ切り替えボタン（いったん非表示） -->
+                <!--
+                <button id="theme-toggle" class="p-2 text-gray-400 hover:text-stripe-heading transition" aria-label="Toggle Theme">
+                    <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+                -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout Grid -->
+    <div class="layout-grid pt-16 min-h-screen">
+        
+        <!-- Left Sidebar (Global Nav) -->
+        <aside id="left-sidebar" class="left-sidebar fixed lg:sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto border-r border-stripe-border bg-stripe-sidebar py-6 px-4 z-40 w-64 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+            <nav class="space-y-6 text-sm">
+                <div>
+                    <h3 class="font-bold text-stripe-heading mb-3 px-2">Introduction</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#beginners" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">🐣 Step 0: まずはここから</a></li>
+                        <li><a href="#certifications" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">🧭 ペルソナと資格マップ</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="font-bold text-stripe-heading mb-3 px-2">Core Concepts</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#methodology" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">1. Delivery Method (ODM)</a></li>
+                        <li><a href="#architecture" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">2. Architecture Rules</a></li>
+                        <li><a href="#uiux" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">3. UI/UX & Forge Strategy</a></li>
+                        <li><a href="#conventions" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">4. Coding Conventions</a></li>
+                        <li><a href="#performance" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">5. Performance Practices</a></li>
+                        <li><a href="#security" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">6. Security Fundamentals</a></li>
+                        <li><a href="#testing" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">7. Testing Guidelines</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-stripe-heading mb-3 px-2">Management</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#governance" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">8. CI/CD & Governance</a></li>
+                        <li><a href="#operations" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">9. Operations & Monitoring</a></li>
+                        <li><a href="#glossary" class="block px-2 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition">10. OutSystems Glossary</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Center Content (Articles) -->
+        <main class="w-full max-w-4xl mx-auto py-8 px-5 lg:px-8">
+            
+            <header class="mb-10 border-b border-stripe-border pb-8">
+                <span class="text-xs font-semibold text-red-600 tracking-wider uppercase mb-1 block">Unofficial Community Guide</span>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-stripe-heading tracking-tight mb-4">OutSystems Architect's Playbook</h1>
+                <p class="text-[15px] prose-text mb-6">
+                    パフォーマンス設計からアジャイル手法（ODM）、そして運用監視まで。<br>
+                    シニアアーキテクトへと進化するためのシステム・ライフサイクル教本もどきです。<br>
+                    <span class="text-sm text-gray-400">※全然網羅できてないのと、正確な仕様や最新の技術情報は、常にOutSystems公式サイトと併せてご確認ください。</span>
+                </p>
+                
+            </header>
+
+            <article class="space-y-12" id="content-article">
+
+                <!-- 0. Beginners -->
+                <section id="beginners" class="doc-section">
+                    <h2 class="text-2xl font-bold mb-4">🐣 Step 0: 初心者はここから</h2>
+                    <p class="prose-text mb-6">本ポータルは「質の高い設計」を学ぶ中級者向けです。まだAggregateや画面を作ったことがない方は、まず以下の手順で基本のアプリ開発をマスターしましょう。</p>
+                    
+                    <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-6 mb-8">
+                        <ol class="list-decimal ml-5 space-y-4 prose-text">
+                            <li><strong class="text-stripe-heading">無料の開発環境を入手する:</strong> Developer Editionに登録し、クラウド上に専用の開発環境(Service Studio/ODC)を構築します。</li>
+                            <li><strong class="text-stripe-heading">公式トレーニングを受講:</strong> "Becoming a Reactive Web Developer" の学習パスに沿って進めるのが最短ルートです。</li>
+                        </ol>
+                    </div>
+
+                    <div class="p-5 bg-purple-50 text-purple-900 border border-purple-200 rounded-xl mb-8">
+                        <h4 class="font-bold text-purple-800 mb-2 flex items-center gap-2">👨‍💻 【重要】スクラッチ開発から来た方へ</h4>
+                        <p class="text-sm leading-relaxed text-purple-800">最大の罠は<strong>「何でも自作しようとすること」</strong>です！ローコードではGit管理もビルド設定もインフラも自動化されています。「いかにコードを書かずにプラットフォームの標準機能やForgeに寄せるか」というマインドセットへ切り替えるのが、成功への最初の壁になります。</p>
+                    </div>
+
+                    <h3 class="text-xl font-bold mt-10 mb-4">🧠 OutSystems以外で学ぶべき基礎技術</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-5 border border-stripe-border rounded-xl">
+                            <h4 class="font-bold text-stripe-heading mb-1 px-1">📊 RDB & SQL</h4>
+                            <p class="text-sm text-gray-600">正規化、JOIN、Indexを理解しないと低速なアプリになります。</p>
+                        </div>
+                        <div class="p-5 border border-stripe-border rounded-xl">
+                            <h4 class="font-bold text-stripe-heading mb-1 px-1">🎨 Webフロントエンド</h4>
+                            <p class="text-sm text-gray-600">DOM構造、CSS詳細度、JS非同期処理。Widgetの裏側を知る第一歩。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 1. Persona -->
+                <section id="certifications" class="doc-section">
+                    <h2 class="text-2xl font-bold mb-4">🧭 読者ペルソナと資格マップ</h2>
+                    <div class="space-y-4">
+                        <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[DEV]</span>
+                                <h4 class="text-lg font-bold text-stripe-heading">💻 1. Associate Developer</h4>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">実装担当。まずは「安全に動くもの」を作る力を養います。</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border border-orange-200 dark:border-orange-800">[ARCH]</span>
+                                <h4 class="text-lg font-bold text-stripe-heading">🦅 2. Architecture Specialist</h4>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">設計担当。技術的負債を防ぐチームの門番として本ガイドを熟読必須。</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[LEAD]</span>
+                                <h4 class="text-lg font-bold text-stripe-heading">🕴️ 3. Delivery Specialist</h4>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">アジャイル運営とガバナンス(ODM)を中心にチームを爆速化させるリーダー。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. ODM -->
+                <section id="methodology" class="doc-section border-t border-stripe-border pt-12">
+                    <h2 class="text-2xl font-bold mb-4">1. Delivery Method (ODM)</h2>
+                    <p class="prose-text mb-6">アジャイル開発を前提としたローコード特有のリズム（OutSystems Delivery Method）です。</p>
+                    <div class="overflow-x-auto rounded-lg border border-stripe-border mb-8">
+                        <table class="w-full text-left text-sm whitespace-nowrap">
+                            <thead class="bg-gray-50 border-b border-stripe-border text-stripe-heading">
+                                <tr><th class="py-3 px-4 font-semibold">フェーズ</th><th class="py-3 px-4 font-semibold">やること</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-stripe-border">
+                                <tr><td class="py-3 px-4 font-medium">1. Initiation</td><td class="py-3 px-4 text-gray-600">キックオフ。UXビジョンとアーキテクチャ定義。</td></tr>
+                                <tr><td class="py-3 px-4 font-medium">2. Sprint 0</td><td class="py-3 px-4 text-gray-600">環境構築と、Live Style Guide(UI基盤)の確定。</td></tr>
+                                <tr><td class="py-3 px-4 font-medium">3. Sprints</td><td class="py-3 px-4 text-gray-600">2週間単位の反復開発。テストとPOデモを実施。</td></tr>
+                                <tr><td class="py-3 px-4 font-medium">4. Closure</td><td class="py-3 px-4 text-gray-600">保守(KT)への引き継ぎとレトロスペクティブ。</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 3. Architecture -->
+                <section id="architecture" class="doc-section border-t border-stripe-border pt-12">
+                    <h2 class="text-2xl font-bold mb-4">2. Architecture Rules (O11 vs ODC)</h2>
+                    <p class="prose-text mb-6">単に機能を作るだけでなく、技術的負債を防ぐ層構造（レイヤー設計）がアーキテクトの腕の見せ所です。</p>
+                    
+                    <div class="bg-white border border-stripe-border rounded-xl p-6 mb-8 text-center">
+                        <h4 class="font-bold text-xs text-gray-500 uppercase tracking-widest mb-4">Architecture Canvas (Conceptual)</h4>
+                        <div class="mermaid inline-block">
+                            graph TD
+                            A([Orchestration]) --> B([End-User / Web Apps])
+                            B --> C([Core / Logic & Data])
+                            C --> D([Foundation / Integration])
+                            style A fill:#f1f5f9,stroke:#94a3b8
+                            style D fill:#fef2f2,stroke:#fca5a5
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-6 rounded-xl border border-gray-200">
+                        <div>
+                            <h3 class="font-bold text-gray-900 mb-2">🏢 O11 (4層モデル)</h3>
+                             <p class="text-sm text-gray-600">モジュールを役割ごとに分け「上位から下位への一方通行」を厳守。</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 mb-2">☁️ ODC (App & Library)</h3>
+                             <p class="text-sm text-gray-600">ドメイン駆動設計(DDD)に基づき、疎結合な「App」と共通「Library」に二分。</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex gap-3 p-4 bg-red-50 text-red-700 rounded-lg text-sm border border-red-100">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        <p><strong>絶対の禁忌:</strong> 「循環参照（お互いを参照し合う）」や「上位参照（Coreが画面を参照する）」はデプロイを破壊します！</p>
+                    </div>
+
+                    <h3 class="text-xl font-bold mt-10 mb-4">O11 vs ODC アーキテクチャ比較</h3>
+                    <div class="overflow-x-auto rounded-lg border border-stripe-border">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-stripe-border">
+                                    <th class="py-3 px-4 font-semibold text-stripe-heading bg-gray-50 w-1/3">比較項目</th>
+                                    <th class="py-3 px-4 font-semibold text-stripe-heading bg-gray-50">🏢 OutSystems 11 (O11)</th>
+                                    <th class="py-3 px-4 font-semibold text-purple-800 bg-purple-50">☁️ OutSystems Developer Cloud (ODC)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-stripe-border">
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">アーキテクチャ</td>
+                                    <td class="py-3 px-4 text-gray-600">モノリシック (IIS上の統合アプリ)</td>
+                                    <td class="py-3 px-4 text-purple-700">マイクロサービス (コンテナベース)</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">デプロイ単位</td>
+                                    <td class="py-3 px-4 text-gray-600">アプリケーション / モジュール</td>
+                                    <td class="py-3 px-4 text-purple-700">アプリケーション (独立したデプロイ)</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">実行基盤</td>
+                                    <td class="py-3 px-4 text-gray-600">仮想マシン (Windows Server / IIS)</td>
+                                    <td class="py-3 px-4 text-purple-700">コンテナ (AWS / Kubernetes)</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">データベース</td>
+                                    <td class="py-3 px-4 text-gray-600">共有データベース (複数アプリで共有可)</td>
+                                    <td class="py-3 px-4 text-purple-700">分離されたデータベース (アプリ毎に独立)</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">スケーリング</td>
+                                    <td class="py-3 px-4 text-gray-600">フロントエンドサーバーごとの増設</td>
+                                    <td class="py-3 px-4 text-purple-700">アプリ単位のオートスケーリング</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">インフラ管理</td>
+                                    <td class="py-3 px-4 text-gray-600">セルフマネージド or OutSystems Cloud</td>
+                                    <td class="py-3 px-4 text-purple-700">100% OutSystems管理 (SaaS)</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="py-3 px-4 font-medium text-stripe-heading">主な開発要素</td>
+                                    <td class="py-3 px-4 text-gray-600">モジュール、サービスアクション</td>
+                                    <td class="py-3 px-4 text-purple-700">App、Library、External Logic</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 4. UI/UX -->
+                <section id="uiux" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">3. フロントエンド (Live Style Guide)</h2>
+                     <p class="prose-text mb-4">画面の「コピペ地獄」を防ぐため、UIコンポーネントは1箇所で管理します。</p>
+                     <ul class="list-disc ml-6 space-y-2 prose-text">
+                         <li><strong>Base Theme:</strong> OutSystems UIを直接書き換えず、 Corporate Theme を作って継承する。</li>
+                         <li><strong>Live Style Guide:</strong> Sprint 0で自社専用の Block 群（カードや特殊ボタン等）の辞書アプリを作る。</li>
+                         <li><strong>Forge利用:</strong> OSSを使う場合は必ず Wrapperモジュール でカプセル化する。</li>
+                     </ul>
+                </section>
+
+                <section id="performance" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">5. Performance Guidelines</h2>
+                     <p class="prose-text mb-4">データの取得と処理のボトルネックを排除します。</p>
+                     <div class="space-y-4 text-sm">
+                         <div class="p-4 border border-stripe-border rounded-lg bg-white">
+                             <strong class="text-stripe-heading block mb-1">Max. Recordsの指定</strong>
+                             <span class="text-gray-600">Aggregate（SQL）には必ず上限を指定し、無駄なメモリ消費を防ぐ。</span>
+                         </div>
+                         <div class="p-4 border border-stripe-border rounded-lg bg-white">
+                             <strong class="text-stripe-heading block mb-1">非同期処理 (Light BPT)</strong>
+                             <span class="text-gray-600">重いトランザクション中は画面をロックせず、BPTでバックグラウンド実行する。</span>
+                         </div>
+                     </div>
+                </section>
+
+                <section id="security" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">6. Security Fundamentals</h2>
+                     <div class="p-5 bg-orange-50/50 border border-orange-200 rounded-xl">
+                         <h4 class="font-bold text-orange-800 mb-2">⚠️ SQLインジェクション防止</h4>
+                         <p class="text-sm text-gray-700 mb-3">Advanced SQL内で <code>Expand Inline = Yes</code> を使う際は、必ず <strong>EncodeSql()</strong> 等でサニタイズすること。</p>
+                         <p class="text-sm text-gray-700">また、画面のアクセス権限チェックだけでなく、Server Action内部での「再バリデーション処理」も必須です。</p>
+                     </div>
+                </section>
+
+                <section id="testing" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">7. Testing Guidelines</h2>
+                     <p class="prose-text mb-8">負債を減らし、品質を担保するためのテスト戦略です。OutSystemsは保守コストと実行スピードの観点から、以下の比率でテストを構成することを推奨しています。</p>
+
+                     <!-- テストピラミッド -->
+                     <div class="space-y-3 mb-10">
+                         <div class="flex gap-4 items-start bg-gray-50 border border-stripe-border p-4 rounded-lg text-sm">
+                             <div class="w-32 font-bold text-stripe-heading shrink-0">Unit Tests</div>
+                             <div class="text-gray-600">最も多く作成すべきレイヤー。ロジック（Server Actions）や計算、データ変換を検証します。</div>
+                         </div>
+                         <div class="flex gap-4 items-start bg-gray-50 border border-stripe-border p-4 rounded-lg text-sm">
+                             <div class="w-32 font-bold text-stripe-heading shrink-0">API / Integration</div>
+                             <div class="text-gray-600">外部システムやモジュール間のインターフェースを検証。</div>
+                         </div>
+                         <div class="flex gap-4 items-start bg-gray-50 border border-stripe-border p-4 rounded-lg text-sm">
+                             <div class="w-32 font-bold text-stripe-heading shrink-0">UI / E2E</div>
+                             <div class="text-gray-600">ユーザー操作をシミュレート。UIは変更が多いため、「クリティカルなパス（Happy Path）」に絞って最小限にすることを推奨。</div>
+                         </div>
+                     </div>
+
+                     <!-- 公式ツールセット -->
+                     <h3 class="text-xl font-bold mb-4">公式推奨ツールセット</h3>
+                     <div class="overflow-x-auto rounded-lg border border-stripe-border mb-10">
+                         <table class="w-full text-left text-sm">
+                             <thead>
+                                 <tr class="border-b border-stripe-border bg-gray-50">
+                                     <th class="py-3 px-4 font-semibold text-stripe-heading">ツール名</th>
+                                     <th class="py-3 px-4 font-semibold text-stripe-heading">用途</th>
+                                     <th class="py-3 px-4 font-semibold text-stripe-heading">特徴</th>
+                                 </tr>
+                             </thead>
+                             <tbody class="divide-y divide-stripe-border">
+                                 <tr class="hover:bg-gray-50 transition">
+                                     <td class="py-3 px-4 font-medium text-stripe-heading">BDDFramework</td>
+                                     <td class="py-3 px-4 text-gray-600">ユニット・APIテスト</td>
+                                     <td class="py-3 px-4 text-gray-600">公式一押し。Gherkin記法（Given/When/Then）でテストコードを記述できる。</td>
+                                 </tr>
+                                 <tr class="hover:bg-gray-50 transition">
+                                     <td class="py-3 px-4 font-medium text-stripe-heading">Unit Testing Framework</td>
+                                     <td class="py-3 px-4 text-gray-600">ユニットテスト</td>
+                                     <td class="py-3 px-4 text-gray-600">シンプルなユニットテスト実行用。</td>
+                                 </tr>
+                                 <tr class="hover:bg-gray-50 transition">
+                                     <td class="py-3 px-4 font-medium text-stripe-heading">TestFramework</td>
+                                     <td class="py-3 px-4 text-gray-600">テスト管理</td>
+                                     <td class="py-3 px-4 text-gray-600">上記のテストを一括実行し、レポート出力やCI/CD連携を行うための「ダッシュボード」。</td>
+                                 </tr>
+                             </tbody>
+                         </table>
+                     </div>
+
+                     <!-- 3 Amigos -->
+                     <h3 class="text-xl font-bold mb-4">「3 Amigos」セッションの推奨</h3>
+                     <div class="p-5 border-l-4 border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20 rounded-r-xl mb-10 text-sm text-gray-700 dark:text-slate-300 leading-relaxed">
+                         開発（Dev）、テスト（QA）、ビジネス（BA/PO）の3者が、<strong>開発着手前に</strong>「何をもって完了（テストパス）とするか」を合意することを強く推奨しています。これにより、手戻りと「作らなくていいテスト」を減らします。
+                     </div>
+
+                     <!-- AI Mentor Studio -->
+                     <h3 class="text-xl font-bold mb-4">AI Mentor Studio の活用</h3>
+                     <div class="p-5 border-l-4 border-emerald-500 bg-white border-t border-r border-b border-stripe-border rounded-r-xl mb-10">
+                         <p class="text-sm text-gray-600 leading-relaxed">「テストが通るか」だけでなく、「テストしやすいコードか」をチェックします。密結合なモジュールはテストが困難であるため、AI Mentor Studioを使って「循環参照」や「巨大なアクション」を排除することが、結果的にテスト品質の向上に繋がるとされています。</p>
+                     </div>
+
+                     <!-- 公式リファレンス -->
+                     <div class="p-5 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl text-sm">
+                         <p class="font-bold text-blue-800 dark:text-blue-300 mb-3">💡 公式リファレンス</p>
+                         <ul class="space-y-2 text-blue-700 dark:text-blue-300">
+                             <li><a href="https://success.outsystems.com/Documentation/Best_Practices/OutSystems_Testing_Guidelines" target="_blank" class="hover:underline">OutSystems Testing Guidelines（公式ドキュメント）</a></li>
+                             <li><a href="https://success.outsystems.com/Documentation/How-to_Guides/Testing/How_to_automate_unit_testing_and_API_testing" target="_blank" class="hover:underline">How to Automate Unit Testing and API Testing（実装ガイド）</a></li>
+                         </ul>
+                     </div>
+                </section>
+
+                <section id="governance" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">8. Project Governance & Protocols</h2>
+                     <div class="space-y-6">
+                         <div class="p-5 bg-white border border-stripe-border rounded-xl">
+                             <h4 class="font-bold text-stripe-heading mb-2">👥 コンフリクト（競合）回避</h4>
+                             <p class="text-sm text-gray-600 leading-relaxed">モジュールを極小まで細分化し、朝会で「誰がどのモジュールを触るか」を明確に宣言する運用がスピード低下を防ぐ最大の鉄則です。</p>
+                         </div>
+                         <div class="p-5 border-l-4 border-emerald-500 bg-white border-t border-r border-b border-stripe-border rounded-r-xl">
+                             <h4 class="font-bold text-stripe-heading mb-2">🏗 AI Mentor Studio (Architecture Dashboard)</h4>
+                             <p class="text-sm text-gray-600 leading-relaxed">週1回必ずチェック。コードの重複や循環参照などの負債を可視化。スコアをグリーンに戻す「リファクタリングの日」をスプリント内に確保します。</p>
+                         </div>
+                         <div class="p-5 border-l-4 border-red-500 bg-white border-t border-r border-b border-stripe-border rounded-r-xl">
+                             <h4 class="font-bold text-stripe-heading mb-2">🚀 デプロイの非属人化</h4>
+                             <p class="text-sm text-gray-600 leading-relaxed">Service Studioから本番環境へ直接1Click Publishするのは厳禁。必ずLifeTime / ODC Pipelineを経由させ、依存関係の整合性を守ります。</p>
+                         </div>
+                     </div>
+                </section>
+
+                <section id="operations" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-4">9. Operations & Monitoring</h2>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                         <div class="p-5 border border-stripe-border rounded-xl bg-white shadow-sm">
+                             <h4 class="text-stripe-heading font-bold mb-3 flex items-center gap-2">🔍 Service Center</h4>
+                             <ul class="space-y-2 text-sm text-gray-600 dark:text-slate-300">
+                                 <li><strong>Error Log:</strong> キャッチされた例外とスタックトレース。</li>
+                                 <li><strong>Slow Queries:</strong> 実行時間の長いSQLやAPIの警告。</li>
+                                 <li><strong>Timers:</strong> バッチ処理のスケジュールと強制実行。</li>
+                             </ul>
+                         </div>
+                         <div class="p-5 border border-stripe-border rounded-xl bg-white shadow-sm">
+                             <h4 class="text-stripe-heading font-bold mb-3 flex items-center gap-2">🚢 LifeTime</h4>
+                             <ul class="space-y-2 text-sm text-gray-600 dark:text-slate-300">
+                                 <li><strong>1Click Deployment:</strong> 環境間の整合性チェックと移行。</li>
+                                 <li><strong>IT Users:</strong> 開発者の環境アクセス権限を一元管理。</li>
+                             </ul>
+                         </div>
+                     </div>
+                     <div class="p-4 bg-indigo-50 text-indigo-800 rounded-lg text-sm border border-indigo-100 flex gap-3 items-center">
+                         <span class="text-xl">☁️</span>
+                         <p><strong>ODCでの統合:</strong> O11での複数管理ツールが巨大な1つの「ODC Portal」に集約されました。これにより運用負荷が激減しています。</p>
+                     </div>
+                </section>
+
+                <section id="glossary" class="doc-section border-t border-stripe-border pt-12">
+                     <h2 class="text-2xl font-bold mb-6">10. OutSystems 必須用語集</h2>
+                     <p class="prose-text mb-8">ODCへの移行を見据え、「共通概念」と「固有用語」を分けて整理した現場志向のチートシートです。</p>
+
+                     <h3 class="text-xl font-bold mb-4 mt-8 flex items-center gap-2">🔗 1. 共通コア概念（O11 / ODC共通）</h3>
+                     
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Aggregate</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">SQLを書かずにデータを取得できるビジュアルクエリビルダー。内部で最適化されたネイティブSQLに自動変換されます。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Forge (フォージ)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">「OutSystems界のアプリストア」。世界中の開発者が作った便利な部品やプラグイン（Excel操作、地図連携、画像加工など）を無料でダウンロードして自分のアプリに組み込める。</p>
+                         <div class="mt-3 p-3 border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded text-sm text-gray-700 dark:text-slate-300">
+                             <strong>💡 ポイント:</strong> 「ゼロから作らず、まずはForgeにないか探す」のがOutSystems開発の鉄則。
+                         </div>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Block</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">UIの再利用パーツ（旧Web Block）。UI共通化の基本単位です。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">[LOGIC]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Client Action / Server Action</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">
+                             <strong>Client Action:</strong> ブラウザ/デバイス側で動くロジック。JSに変換されレスポンスが高速。<br>
+                             <strong>Server Action:</strong> サーバー側で動くロジック。DB操作や機密性の高い処理に使用。<br>
+                             <strong>Service Action:</strong> サーバー側で動くロジックだが、REST APIのように公開され、他のモジュールから依存関係なしに呼び出すことができる。トランザクションは個別に管理される。
+                         </p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🤖 2. AI & ガバナンス（モダン開発標準）</h3>
+                     
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[AI]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">AI Mentor System / Code Mentor</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">
+                             <strong>AI Mentor System:</strong> (旧Architecture Dashboard) AIがコードの不備を自動指摘・監視。<br>
+                             <strong>Code Mentor:</strong> Studio内蔵AI。次に入力すべきロジックやノードを予測して提案する開発補助。
+                         </p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🔄 3. O11 vs ODC 比較・固有用語</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-3">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border border-orange-200 dark:border-orange-800">[COMPARE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">アプリ単位 (Application Unit)</h4>
+                         </div>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                             <div class="border border-stripe-border rounded-md overflow-hidden">
+                                 <div class="bg-gray-100 dark:bg-gray-800 px-3 py-2 text-sm font-bold text-stripe-heading border-b border-stripe-border">🏢 O11 (OutSystems 11)</div>
+                                 <div class="p-4 text-sm font-mono text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-[#0f172a]">Module / Application</div>
+                             </div>
+                             <div class="border border-purple-200 dark:border-purple-800 rounded-md overflow-hidden shadow-sm">
+                                 <div class="bg-purple-50 dark:bg-purple-900/40 px-3 py-2 text-sm font-bold text-purple-800 dark:text-purple-300 border-b border-purple-200 dark:border-purple-800">☁️ ODC (Developer Cloud)</div>
+                                 <div class="p-4 text-sm font-mono text-purple-900 dark:text-purple-200 bg-purple-50/30 dark:bg-slate-900 flex flex-col">
+                                     <span class="font-bold">App / Library</span>
+                                     <span class="text-xs text-purple-600 dark:text-purple-400 mt-1">※分離がより厳密に</span>
+                                 </div>
+                             </div>
+                         </div>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-3">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border border-orange-200 dark:border-orange-800">[COMPARE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">動的変数 / グローバル定数</h4>
+                         </div>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                             <div class="border border-stripe-border rounded-md overflow-hidden">
+                                 <div class="bg-gray-100 dark:bg-gray-800 px-3 py-2 text-sm font-bold text-stripe-heading border-b border-stripe-border">🏢 O11</div>
+                                 <div class="p-4 text-sm font-mono text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-[#0f172a] flex flex-col">
+                                     <span>Site Property</span>
+                                 </div>
+                             </div>
+                             <div class="border border-purple-200 dark:border-purple-800 rounded-md overflow-hidden shadow-sm">
+                                 <div class="bg-purple-50 dark:bg-purple-900/40 px-3 py-2 text-sm font-bold text-purple-800 dark:text-purple-300 border-b border-purple-200 dark:border-purple-800">☁️ ODC</div>
+                                 <div class="p-4 text-sm font-mono text-purple-900 dark:text-purple-200 bg-purple-50/30 dark:bg-slate-900 flex flex-col">
+                                     <span class="font-bold">Setting</span><span class="text-xs text-purple-600 dark:text-purple-400 mt-1">(名称のみ変更)</span>
+                                 </div>
+                             </div>
+                         </div>
+                         <div class="mt-4 p-4 border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded font-sans text-sm text-gray-700 dark:text-slate-300">
+                             <strong>💡 アドバイス:</strong> 「ソースコードやビルドをやり直すことなく、運用画面から値をリアルタイムに変更できる」という特性は、保守運用においてAggregateと同じくらい重要な基本概念です。呼び方が変わっても活用しましょう。
+                         </div>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-3">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border border-orange-200 dark:border-orange-800">[COMPARE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">外部コードの実装</h4>
+                         </div>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                             <div class="border border-stripe-border rounded-md overflow-hidden">
+                                 <div class="bg-gray-100 dark:bg-gray-800 px-3 py-2 text-sm font-bold text-stripe-heading border-b border-stripe-border">🏢 O11</div>
+                                 <div class="p-4 text-sm font-mono text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-[#0f172a]">
+                                     Extension (Integration Studio)
+                                 </div>
+                             </div>
+                             <div class="border border-purple-200 dark:border-purple-800 rounded-md overflow-hidden shadow-sm">
+                                 <div class="bg-purple-50 dark:bg-purple-900/40 px-3 py-2 text-sm font-bold text-purple-800 dark:text-purple-300 border-b border-purple-200 dark:border-purple-800">☁️ ODC</div>
+                                 <div class="p-4 text-sm font-mono text-purple-900 dark:text-purple-200 bg-purple-50/30 dark:bg-slate-900 flex flex-col">
+                                     <span class="font-bold">External Logic (Assets)</span>
+                                 </div>
+                             </div>
+                         </div>
+                         <div class="mt-4 p-4 border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded font-sans text-sm text-gray-700 dark:text-slate-300">
+                             <strong>💡 開発への影響:</strong> IDEが分離し、C#コードをライブラリとしてアップロードする形式に変わりました。Integration Studioは廃止され、ODCでは外部ロジックを独立したアセットとして管理します。
+                         </div>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🌐 4. プラットフォームの世代</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">O11 (OutSystems 11)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">現在主流のバージョン。オンプレミスや自社クラウドで運用。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">ODC (OutSystems Developer Cloud)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">最新のクラウドネイティブ版。AWS基盤で自動スケールする次世代版。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">ODC Portal</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">ODC専用の管理画面。アプリのデプロイやユーザー権限、ログを一括管理する。</p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">📱 5. アプリの開発方式</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Reactive Web</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">現在の標準。ブラウザでサクサク動くモダンなWebアプリ。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">[LEGACY]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Traditional Web</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">旧式の開発方式（O11のみ）。サーバー側で処理を行う。新規開発では非推奨。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Mobile Apps</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">iOS/Android向けアプリ。端末のカメラやGPS機能をフル活用できる。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">PWA (Progressive Web Apps)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">ストアを通さず「ホーム画面に追加」して使える、インストール型のWebアプリ。</p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🎨 6. UI・画面開発</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">[CORE]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">OutSystems UI</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">公式のUIフレームワーク。ボタンやグラフ、レイアウトなどの「部品集」。これを使うだけでデザインが整う。</p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">⚙️ 7. バックグラウンド処理（非同期）</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">[LOGIC]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Timer</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">スケジュール実行（例：毎日深夜2時）や、重い処理を裏側に切り離すための「自動実行」機能。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">[LOGIC]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">BPT (Business Process Technology / Process)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">業務プロセス（ワークフロー）の自動化。承認フローや、データの登録をきっかけにした連鎖処理に使う。</p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🛠️ 8. 設計・運用・管理</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[OPS]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Discovery</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">アプリ間の依存関係を可視化する地図。設計ルール（循環参照など）に違反していないかチェックするツール。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[OPS]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Service Center</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">O11の管理画面。エラーログの確認、メール設定、タイマーの強制実行などを行う司令塔。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[OPS]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Platform Server</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">OutSystemsの心臓部。作成したモデルを実際のプログラムに変換して動かすエンジン。</p>
+                     </div>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">[OPS]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">OutDoc</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">アプリケーションの設計仕様書を自動生成するツール。Service Studioで作ったデータモデルやロジックの構成を解析し、ドキュメント（PDFやWeb形式）として書き出す。手動での仕様書更新の手間を大幅に減らせる。</p>
+                     </div>
+
+                     <h3 class="text-xl font-bold mb-4 mt-10 flex items-center gap-2">🔐 9. セキュリティ・認証</h3>
+
+                     <div class="bg-white dark:bg-slate-800 border border-stripe-border rounded-xl p-5 mb-4 shadow-sm hover:shadow-md transition">
+                         <div class="flex items-center gap-3 mb-2">
+                             <span class="text-[11px] font-extrabold px-2 py-0.5 rounded tracking-wide bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800">[SEC]</span>
+                             <h4 class="text-lg font-bold text-stripe-heading">Users (ユーザーズ)</h4>
+                         </div>
+                         <p class="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">ユーザー管理専用の標準アプリ。ログインユーザーの作成、権限（Role）の割り当て、外部認証（SAMLやAzure ADなど）との連携設定を行う。</p>
+                     </div>
+                </section>
+
+            </article>
+
+            <footer class="mt-32 border-t border-stripe-border pt-8 text-center text-sm text-gray-500">
+                <p>&copy; 2024 OutSystems Senior Architect Portal.</p>
+                <p class="mt-2">Created for educational and architectural best-practice training.</p>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Page Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('global-search');
+            searchInput.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const navLinks = document.querySelectorAll('.left-sidebar a');
+                navLinks.forEach(a => {
+                    const text = a.textContent.toLowerCase();
+                    if(term === '') {
+                        a.parentElement.style.display = '';
+                    } else {
+                        a.parentElement.style.display = text.includes(term) ? '' : 'none';
+                    }
+                });
+            });
+
+            // 3. Theme Toggle Logic (Default: Light Mode)
+            /* いったん無効化 (ダークモードを使わないため)
+            const themeBtn = document.getElementById('theme-toggle');
+            const htmlTag = document.documentElement;
+
+            if (localStorage.getItem('theme') === 'dark') {
+                htmlTag.classList.add('dark');
+            } else {
+                htmlTag.classList.remove('dark');
+            }
+
+            if(themeBtn) {
+                themeBtn.addEventListener('click', () => {
+                    htmlTag.classList.toggle('dark');
+                    if (htmlTag.classList.contains('dark')) {
+                        localStorage.setItem('theme', 'dark');
+                    } else {
+                        localStorage.setItem('theme', 'light');
+                    }
+                });
+            }
+            */
+
+            // 4. Mobile Menu Toggle Logic
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const leftSidebar = document.getElementById('left-sidebar');
+            
+            if (mobileMenuBtn && leftSidebar) {
+                mobileMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    leftSidebar.classList.toggle('-translate-x-full');
+                });
+                
+                // Close sidebar on mobile when a link is clicked
+                leftSidebar.querySelectorAll('a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        if (window.innerWidth < 1024) {
+                            leftSidebar.classList.add('-translate-x-full');
+                        }
+                    });
+                });
+                
+                // Close sidebar when clicking outside on mobile
+                document.addEventListener('click', (e) => {
+                    if (window.innerWidth < 1024 && !leftSidebar.contains(e.target) && !leftSidebar.classList.contains('-translate-x-full')) {
+                        leftSidebar.classList.add('-translate-x-full');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
